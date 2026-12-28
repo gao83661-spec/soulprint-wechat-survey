@@ -5,7 +5,7 @@
 
 给 **面具镜 / SOULPRINT·人格拓印机** 做的微信问卷收集端：直接使用上游原版题库（**速写版 52 题 / 深描版 204 题**），加上微信授权、草稿、防重复、后台收件箱、可读版导出、本地回放、把答卷一键带回本机原版人格拓印机、内置 **六段人格稿生成模板（Codex 提供）**，以及一条从“没有域名”到“临时公网链接”的完整指引。
 
-> **最后更新：v1.2.0** — 新增 Codex 六段生成模板（后台可直接生成六段人格稿）、新增《网站链接来源与前后台》文档。下载见下方 [发行版](#发行版releases)。
+> **最后更新：v1.2.1** — Codex 六段人格模板、《网站链接来源与前后台》文档；修复首次启动明文输出后台密码与 `.env.example` 残留补丁标记。下载见下方 [发行版](#发行版releases)。
 
 > **安全声明：本仓库与所有发行包都不包含任何密码、API Key、登录 token。** AI 生成只有两种：① 内置公开模板 `templates/通用-六段生成模板-校订稿.txt`（由 Codex 提供）；② 原版三风格提示词，需要你在本机 `data/prompts.json`（或 `.env` 的 `PROMPTS_FILE`）中自行提供，不随仓库分发。未提供本机提示词时问卷、下载、回放、原版导入和六段模板生成不受影响。
 
@@ -75,29 +75,29 @@
 ## 三、发行版（Releases）
 
 - 发行版页面：<https://github.com/gao83661-spec/soulprint-wechat-survey/releases>
-- 最新发行版：**v1.2.0**
+- 最新发行版：**v1.2.1**
 
 最新 Release 附件包含：
 
 | 附件 | 说明 |
 |---|---|
-| `soulprint-wechat-survey-v1.2.0.zip` | **可直接解压运行的完整发行包**（源码 + 静态资源 + 题库快照 + vendor 二维码库 + 文档 + Codex 六段模板 + 脚本；不含 `.env`、`data/`、测试文件、cloudflared 二进制） |
-| `soulprint-wechat-survey-v1.2.0.zip.sha256` | 压缩包 SHA256 校验文件 |
+| `soulprint-wechat-survey-v1.2.1.zip` | **可直接解压运行的完整发行包**（源码 + 静态资源 + 题库快照 + vendor 二维码库 + 文档 + Codex 六段模板 + 脚本；不含 `.env`、`data/`、测试文件、cloudflared 二进制） |
+| `soulprint-wechat-survey-v1.2.1.zip.sha256` | 压缩包 SHA256 校验文件 |
 
 校验方法（任选）：
 
 ```powershell
 # Windows PowerShell
-Get-FileHash .\soulprint-wechat-survey-v1.2.0.zip -Algorithm SHA256
-Get-Content .\soulprint-wechat-survey-v1.2.0.zip.sha256
+Get-FileHash .\soulprint-wechat-survey-v1.2.1.zip -Algorithm SHA256
+Get-Content .\soulprint-wechat-survey-v1.2.1.zip.sha256
 ```
 
 ```bash
 # Linux / macOS
-sha256sum -c soulprint-wechat-survey-v1.2.0.zip.sha256
+sha256sum -c soulprint-wechat-survey-v1.2.1.zip.sha256
 ```
 
-> GitHub Release 页面上的 `Source code (zip/tar.gz)` 是 GitHub 自动打包的源码快照，也可以用；**正式发行包以 `soulprint-wechat-survey-vX.Y.Z.zip` 附件为准**（解压即用，目录结构完整）。请使用 Releases 页面 Latest 版本（当前 v1.2.0）。
+> GitHub Release 页面上的 `Source code (zip/tar.gz)` 是 GitHub 自动打包的源码快照，也可以用；**正式发行包以 `soulprint-wechat-survey-vX.Y.Z.zip` 附件为准**（解压即用，目录结构完整）。请使用 Releases 页面 Latest 版本（当前 v1.2.1）。
 
 ---
 
@@ -177,7 +177,7 @@ copy .env.example .env
 速写版    http://127.0.0.1:8788/s/sketch
 深描版    http://127.0.0.1:8788/s/deep
 后台      http://127.0.0.1:8788/admin
-后台密码  （首次启动自动生成，保存在 data/admin_password.txt，控制台打印一次）
+后台密码  （首次启动自动生成，保存在 data/admin_password.txt；不会打印到控制台）
 ```
 
 ### 本机预览

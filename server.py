@@ -2740,7 +2740,7 @@ def main() -> None:
         print(f" {SURVEYS[ver].get('label', ver)}: {base_url()}/s/{ver}  ({question_count(ver)} 题，至少答 {min_answers_of(ver)} 题)")
     print(f" 后  台: {base_url()}/admin")
     if ADMIN_PASSWORD_FRESH:
-        print(f" 后台密码（首次自动生成，已保存到 data/admin_password.txt）: {ADMIN_PASSWORD}")
+        print(" 后台密码: 首次自动生成，已保存到 data/admin_password.txt（不在此处显示）")
     elif ADMIN_PASSWORD_FROM_FILE:
         print(" 后台密码: 读取自 data/admin_password.txt（或设置 ADMIN_PASSWORD 环境变量）")
     else:
