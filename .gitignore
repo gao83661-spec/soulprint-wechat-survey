@@ -1,0 +1,12 @@
+.env
+data/
+prompts.json
+private_prompts.json
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+Thumbs.db
+tools/cloudflared*.exe
+tools/cloudflared
+*.bak

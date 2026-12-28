@@ -1,0 +1,3 @@
+微信公众号后台「网页授权域名」设置时，会要求下载一个 MP_verify_xxxxxx.txt 验证文件。
+把该文件原样放进本目录（verify/），本服务会自动通过
+https://你的域名/MP_verify_xxxxxx.txt 提供它。

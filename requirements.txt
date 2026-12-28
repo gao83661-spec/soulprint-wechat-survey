@@ -1,0 +1,4 @@
+# 项目本身只用 Python 标准库。
+# 二维码生成使用随项目附带的纯 Python 库 segno（vendor/segno，BSD 许可，v1.6.6），
+# 因此通常不需要安装任何东西。若你删掉了 vendor/，再执行：
+segno==1.6.6
