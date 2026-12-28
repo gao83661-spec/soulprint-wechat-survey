@@ -45,11 +45,13 @@ def main() -> int:
 
     npx = shutil.which("npx.cmd") or shutil.which("npx") or shutil.which("npx.exe")
     if not npx:
-        for candidate in (
-            Path(r"C:\Program Files\nodejs\npx.cmd"),
-            Path(r"C:\Program Files (x86)\nodejs\npx.cmd"),
-            Path.home() / "AppData" / "Roaming" / "npm" / "npx.cmd",
-        ):
+        candidates = []
+        for env_name in ("ProgramFiles", "ProgramFiles(x86)"):
+            base = os.environ.get(env_name)
+            if base:
+                candidates.append(Path(base) / "nodejs" / "npx.cmd")
+        candidates.append(Path.home() / "AppData" / "Roaming" / "npm" / "npx.cmd")
+        for candidate in candidates:
             if candidate.is_file():
                 npx = str(candidate)
                 break

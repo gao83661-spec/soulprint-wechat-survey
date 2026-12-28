@@ -11,7 +11,7 @@
 
 用法：
   python tools/patch_soulprint.py
-  python tools/patch_soulprint.py --dir "C:\\path\\to\\persona-mirror-v1.4.0"
+  python tools/patch_soulprint.py --dir "<人格拓印机目录>"
   python tools/patch_soulprint.py --revert
 """
 from __future__ import annotations
@@ -63,7 +63,7 @@ def find_app_dir(explicit: str | None) -> Path:
     raise SystemExit(
         "找不到人格拓印机目录（需要里面有 public/app.js）。\n"
         "请用 --dir 指定，例如：\n"
-        '  python tools/patch_soulprint.py --dir "C:\\path\\to\\persona-mirror-v1.4.0"'
+        '  python tools/patch_soulprint.py --dir "<人格拓印机目录>"'
     )
 
 

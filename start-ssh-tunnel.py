@@ -43,10 +43,15 @@ def find_ssh() -> str | None:
     found = shutil.which("ssh") or shutil.which("ssh.exe")
     if found:
         return found
-    for candidate in (
-        Path(r"C:\Windows\System32\OpenSSH\ssh.exe"),
-        Path(r"C:\Program Files\Git\usr\bin\ssh.exe"),
-    ):
+    candidates = []
+    windir = os.environ.get("WINDIR") or os.environ.get("SystemRoot")
+    if windir:
+        candidates.append(Path(windir) / "System32" / "OpenSSH" / "ssh.exe")
+    for env_name in ("ProgramFiles", "ProgramFiles(x86)"):
+        base = os.environ.get(env_name)
+        if base:
+            candidates.append(Path(base) / "Git" / "usr" / "bin" / "ssh.exe")
+    for candidate in candidates:
         if candidate.is_file():
             return str(candidate)
     return None

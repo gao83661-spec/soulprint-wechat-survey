@@ -5,7 +5,7 @@
 
 给 **面具镜 / SOULPRINT·人格拓印机** 做的微信问卷收集端：直接使用上游原版题库（**速写版 52 题 / 深描版 204 题**），加上微信授权、草稿、防重复、后台收件箱、可读版导出、本地回放、把答卷一键带回本机原版人格拓印机，以及一条从“没有域名”到“临时公网链接”的完整指引。
 
-> **最后更新：v1.1.0（详细文档版）** — 新增后台「下载中心」（全部答卷 JSON、全部数据 ZIP、题库 JSON）、详细使用/隧道/公众号授权文档、发行版说明。下载见下方 [发行版](#发行版releases)。
+> **最后更新：v1.1.1（隐私清理版）** — 清除了 README/文档/脚本中的本机路径与环境信息；发行包重新打包审计。下载见下方 [发行版](#发行版releases)。
 
 > **安全声明：本仓库与所有发行包都不包含任何密码、API Key、登录 token 或提示词文本。** AI 生成所需的系统提示词/风格指令需要你在本机 `data/prompts.json`（或 `.env` 的 `PROMPTS_FILE`）中自行提供；未提供时问卷、下载、回放、原版导入功能不受影响。
 
@@ -71,31 +71,29 @@
 ## 三、发行版（Releases）
 
 - 发行版页面：<https://github.com/gao83661-spec/soulprint-wechat-survey/releases>
-- 最新发行版：**v1.1.0**（详细文档版）
+- 最新发行版：**v1.1.1**（隐私清理版）
 
 最新 Release 附件包含：
 
 | 附件 | 说明 |
 |---|---|
-| `soulprint-wechat-survey-v1.1.0.zip` | **可直接解压运行的完整发行包**（源码 + 静态资源 + 题库快照 + vendor 二维码库 + 文档 + 脚本；不含 `.env`、`data/`、测试文件、cloudflared 二进制） |
-| `soulprint-wechat-survey-v1.1.0.zip.sha256` | 压缩包 SHA256 校验文件 |
+| `soulprint-wechat-survey-v1.1.1.zip` | **可直接解压运行的完整发行包**（源码 + 静态资源 + 题库快照 + vendor 二维码库 + 文档 + 脚本；不含 `.env`、`data/`、测试文件、cloudflared 二进制） |
+| `soulprint-wechat-survey-v1.1.1.zip.sha256` | 压缩包 SHA256 校验文件 |
 
 校验方法（任选）：
 
 ```powershell
 # Windows PowerShell
-Get-FileHash .\soulprint-wechat-survey-v1.1.0.zip -Algorithm SHA256
-Get-Content .\soulprint-wechat-survey-v1.1.0.zip.sha256
+Get-FileHash .\soulprint-wechat-survey-v1.1.1.zip -Algorithm SHA256
+Get-Content .\soulprint-wechat-survey-v1.1.1.zip.sha256
 ```
 
 ```bash
 # Linux / macOS
-sha256sum -c soulprint-wechat-survey-v1.1.0.zip.sha256
+sha256sum -c soulprint-wechat-survey-v1.1.1.zip.sha256
 ```
 
-> GitHub Release 页面上的 `Source code (zip/tar.gz)` 是 GitHub 自动打包的源码快照，也可以用；**正式发行包以 `soulprint-wechat-survey-vX.Y.Z.zip` 附件为准**（解压即用，目录结构完整）。v1.0.0 是早期版本，推荐使用最新版 v1.1.0。
-
-当前归档的本机发布包位置（仅本机）：`F:\DsH文件\最终版\release-assets\soulprint-wechat-survey-v1.1.0.zip`
+> GitHub Release 页面上的 `Source code (zip/tar.gz)` 是 GitHub 自动打包的源码快照，也可以用；**正式发行包以 `soulprint-wechat-survey-vX.Y.Z.zip` 附件为准**（解压即用，目录结构完整）。请使用 Releases 页面 Latest 版本（当前 v1.1.1）。
 
 ---
 
@@ -332,7 +330,7 @@ https://xxxx.serveousercontent.com/admin  ──►  ssh serveo.net ──►  h
 打补丁（只需一次；上游更新覆盖 `app.js` 后要重打）：
 
 ```bash
-python tools/patch_soulprint.py --dir "C:\path\to\persona-mirror-v1.4.0"
+python tools/patch_soulprint.py --dir "<人格拓印机目录>"
 # 或 set SOULPRINT_APP_DIR=... 然后 python tools/patch_soulprint.py
 ```
 
