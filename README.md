@@ -3,11 +3,13 @@
 [![Latest release](https://img.shields.io/github/v/release/gao83661-spec/soulprint-wechat-survey?display_name=tag)](https://github.com/gao83661-spec/soulprint-wechat-survey/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-给 **面具镜 / SOULPRINT·人格拓印机** 做的微信问卷收集端：直接使用上游原版题库（**速写版 52 题 / 深描版 204 题**），加上微信授权、草稿、防重复、后台收件箱、可读版导出、本地回放、把答卷一键带回本机原版人格拓印机，以及一条从“没有域名”到“临时公网链接”的完整指引。
+给 **面具镜 / SOULPRINT·人格拓印机** 做的微信问卷收集端：直接使用上游原版题库（**速写版 52 题 / 深描版 204 题**），加上微信授权、草稿、防重复、后台收件箱、可读版导出、本地回放、把答卷一键带回本机原版人格拓印机、内置 **六段人格稿生成模板（Codex 提供）**，以及一条从“没有域名”到“临时公网链接”的完整指引。
 
-> **最后更新：v1.1.2** — 文档与脚本维护、发行包重新打包校验。下载见下方 [发行版](#发行版releases)。
+> **最后更新：v1.2.0** — 新增 Codex 六段生成模板（后台可直接生成六段人格稿）、新增《网站链接来源与前后台》文档。下载见下方 [发行版](#发行版releases)。
 
-> **安全声明：本仓库与所有发行包都不包含任何密码、API Key、登录 token 或提示词文本。** AI 生成所需的系统提示词/风格指令需要你在本机 `data/prompts.json`（或 `.env` 的 `PROMPTS_FILE`）中自行提供；未提供时问卷、下载、回放、原版导入功能不受影响。
+> **安全声明：本仓库与所有发行包都不包含任何密码、API Key、登录 token。** AI 生成只有两种：① 内置公开模板 `templates/通用-六段生成模板-校订稿.txt`（由 Codex 提供）；② 原版三风格提示词，需要你在本机 `data/prompts.json`（或 `.env` 的 `PROMPTS_FILE`）中自行提供，不随仓库分发。未提供本机提示词时问卷、下载、回放、原版导入和六段模板生成不受影响。
+
+> **网站网址从哪来？前台和后台怎么区分？用了哪些开源项目？** 见独立文档 **[docs/网站链接来源与前后台.md](docs/网站链接来源与前后台.md)**（本 README 第 8.5 节也有摘要）。
 
 ---
 
@@ -31,6 +33,7 @@
 - [十六、测试与已知限制](#十六测试与已知限制)
 - [十七、项目结构](#十七项目结构)
 - [十八、许可与致谢](#十八许可与致谢)
+- [独立文档：网站链接来源与前后台](docs/网站链接来源与前后台.md)
 
 ---
 
@@ -59,41 +62,42 @@
 |---|---|---|
 | **问卷网页 + 后台 + 回放 + 收件箱** | **本仓库**：[gao83661-spec/soulprint-wechat-survey](https://github.com/gao83661-spec/soulprint-wechat-survey) | 你发出去的公网链接（`/s/...`、`/admin`）打开的全部是这个仓库的代码。MIT。 |
 | **题库、模式信息、原版人格拓印机** | **面具镜 / SOULPRINT·人格拓印机**：[God-ATian/persona-mirror](https://github.com/God-ATian/persona-mirror)（v1.4.0，作者 神-阿提安 / God-ATian，MIT） | `soulprint_bank.json` 是从上游导出的题库快照（题目/选项/模式信息；**不含提示词文本**；未打包上游程序本体）。`tools/patch_soulprint.py` 面向上游 `public/app.js`。上游是本项目“根据其原项目改进”的来源。 |
+| **六段人格生成模板** | **Codex 六段模板（校订稿）**：`templates/通用-六段生成模板-校订稿.txt`（由 Codex 提供） | 后台「用六段模板生成人格稿（Codex 模板）」直接使用；兼容 52/204 题与不完整资料；无需本机提示词。模板正文随本仓库分发。 |
 | 二维码生成 | [heuer/segno](https://github.com/heuer/segno)（v1.6.6，BSD） | 已随仓库附带在 `vendor/segno/`。 |
-| Cloudflare 隧道 | [cloudflare/cloudflared](https://github.com/cloudflare/cloudflared) | 需自行安装（`winget install --id Cloudflare.cloudflared` 或下载 exe 放到 `tools/`）；Quick Tunnel 匿名服务，部分网络会 429。 |
-| Tunnelmole 备用隧道 | npm 包 `tunnelmole`（官网 <https://tunnelmole.com>） | 需要 Node.js/npx，`npx --yes tunnelmole 8788`；Cloudflare 429 时的默认备用。 |
+| Cloudflare 隧道 | [cloudflare/cloudflared](https://github.com/cloudflare/cloudflared)；[Quick Tunnels 文档](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) | 需自行安装（`winget install --id Cloudflare.cloudflared` 或下载 exe 放到 `tools/`）；`*.trycloudflare.com` 是 Quick Tunnel 临时分配的匿名域名，部分网络会 429。 |
+| Tunnelmole 备用隧道 | 客户端 [robbie-cahill/tunnelmole-client](https://github.com/robbie-cahill/tunnelmole-client)（MIT）；服务端 [robbie-cahill/tunnelmole-service](https://github.com/robbie-cahill/tunnelmole-service)（AGPLv3）；文档 <https://tunnelmole.com/docs/> | 需要 Node.js/npx，`npx --yes tunnelmole 8788`；`*.tunnelmole.net` 由 Tunnelmole 服务分配；Cloudflare 429 时的默认备用。 |
 | SSH 备用隧道 | serveo.net（第三方服务） | 用系统自带 `ssh.exe` 反向转发；免费会话可能掉线。 |
 
-> 如果你看到任何页面/文档说“网站和后台用的是哪个项目”：**问卷站点、后台、本地回放、桌面收件箱、JSON 导出都是本仓库 `server.py` 等代码；原版人格拓印机是 `God-ATian/persona-mirror`。**
+> 网站/后台是哪个项目、网址从哪来、前台和后台怎么区分：**问卷站点、后台、本地回放、桌面收件箱、JSON 导出都是本仓库 `server.py` 等代码；原版人格拓印机是 `God-ATian/persona-mirror`；公网域名由隧道服务商临时分配或你自己购买。** 完整说明见 **[docs/网站链接来源与前后台.md](docs/网站链接来源与前后台.md)**。
 
 ---
 
 ## 三、发行版（Releases）
 
 - 发行版页面：<https://github.com/gao83661-spec/soulprint-wechat-survey/releases>
-- 最新发行版：**v1.1.2**
+- 最新发行版：**v1.2.0**
 
 最新 Release 附件包含：
 
 | 附件 | 说明 |
 |---|---|
-| `soulprint-wechat-survey-v1.1.2.zip` | **可直接解压运行的完整发行包**（源码 + 静态资源 + 题库快照 + vendor 二维码库 + 文档 + 脚本；不含 `.env`、`data/`、测试文件、cloudflared 二进制） |
-| `soulprint-wechat-survey-v1.1.2.zip.sha256` | 压缩包 SHA256 校验文件 |
+| `soulprint-wechat-survey-v1.2.0.zip` | **可直接解压运行的完整发行包**（源码 + 静态资源 + 题库快照 + vendor 二维码库 + 文档 + Codex 六段模板 + 脚本；不含 `.env`、`data/`、测试文件、cloudflared 二进制） |
+| `soulprint-wechat-survey-v1.2.0.zip.sha256` | 压缩包 SHA256 校验文件 |
 
 校验方法（任选）：
 
 ```powershell
 # Windows PowerShell
-Get-FileHash .\soulprint-wechat-survey-v1.1.2.zip -Algorithm SHA256
-Get-Content .\soulprint-wechat-survey-v1.1.2.zip.sha256
+Get-FileHash .\soulprint-wechat-survey-v1.2.0.zip -Algorithm SHA256
+Get-Content .\soulprint-wechat-survey-v1.2.0.zip.sha256
 ```
 
 ```bash
 # Linux / macOS
-sha256sum -c soulprint-wechat-survey-v1.1.2.zip.sha256
+sha256sum -c soulprint-wechat-survey-v1.2.0.zip.sha256
 ```
 
-> GitHub Release 页面上的 `Source code (zip/tar.gz)` 是 GitHub 自动打包的源码快照，也可以用；**正式发行包以 `soulprint-wechat-survey-vX.Y.Z.zip` 附件为准**（解压即用，目录结构完整）。请使用 Releases 页面 Latest 版本（当前 v1.1.2）。
+> GitHub Release 页面上的 `Source code (zip/tar.gz)` 是 GitHub 自动打包的源码快照，也可以用；**正式发行包以 `soulprint-wechat-survey-vX.Y.Z.zip` 附件为准**（解压即用，目录结构完整）。请使用 Releases 页面 Latest 版本（当前 v1.2.0）。
 
 ---
 
@@ -110,7 +114,10 @@ sha256sum -c soulprint-wechat-survey-v1.1.2.zip.sha256
 - **本地回放页** `/admin/replay/<submitId>`：只读，按章节顺序自动高亮并勾选答案，可暂停/跳过，结束提供带入原版按钮。
 - **桌面收件箱** `inbox.py`（Tkinter）：显示谁提交的、第几次、逐题中文可读答案，一键带入原版；每 5 秒自动刷新。
 - **带入原版人格拓印机**：`tools/patch_soulprint.py` 给上游 `public/app.js` 增加 `#soulprint-import=` 导入支持（`hashchange` 也支持；无 hash 不影响原版），导入后直接进入「最后检查」页可修改、选风格、生成。
-- **后台 AI 生成（可选）**：使用你在本机 `data/prompts.json`（或 `PROMPTS_FILE`）提供的人格提示词 + 答卷摘要 + 三种风格，调用 OpenAI 兼容 `/chat/completions`；公共仓库/发行包**不含提示词文本**；自动兼容不支持 `temperature/max_tokens` 的模型。
+- **后台 AI 生成（可选）**：
+  - **六段人格稿（Codex 模板）**：内置 `templates/通用-六段生成模板-校订稿.txt`（由 Codex 提供），无需本机提示词；兼容 52/204 题与不完整资料，输出六节第一人称人格稿；
+  - **原版三风格**（写实复刻 / 柔光滤镜 / 戏剧放大）：使用你在本机 `data/prompts.json`（或 `PROMPTS_FILE`）提供的提示词，不随公共仓库分发；
+  - 调用 OpenAI 兼容 `/chat/completions`，自动兼容不支持 `temperature/max_tokens` 的模型。
 - **Webhook（可选）**：新提交时 POST 带 submitId/attempt/submitterName/答案/原版答卷导出的 JSON。
 - **临时公网隧道**：Cloudflare Quick Tunnel / Tunnelmole / serveo SSH 脚本；通过 `PUBLIC_URL_FILE` 自动让后台链接、二维码、微信 `redirect_uri` 跟随最新地址。**详细说明见 [docs/临时公网链接.md](docs/临时公网链接.md)**。
 
@@ -255,6 +262,34 @@ https://xxxx.serveousercontent.com/admin  ──►  ssh serveo.net ──►  h
 
 **关于自动读取微信昵称/头像**：需要固定 HTTPS 域名配置到公众号「网页授权域名」。临时 tunnel 域名不满足；没域名时问卷仍可正常用，填写人手动填昵称/姓名即可。固定域名方案见下节。
 
+### 8.5 网站链接从哪来？用到的开源项目与前台/后台区分
+
+**GitHub 仓库地址不是问卷网站地址**：问卷网页和 `/admin` 后台都运行在本机 `server.py`，网址有三种来源：
+
+1. **本机默认** `http://127.0.0.1:8788`（只有本机能访问，不用买域名）；
+2. **临时公网地址**：`cloudflared`（Cloudflare Quick Tunnel）分配的 `https://xxxx.trycloudflare.com`、Tunnelmole 分配的 `https://xxxx.tunnelmole.net`、或 serveo.net 分配的 `https://xxxx.serveousercontent.com`；**随机子域名由这些服务商临时分配，本项目不拥有这些域名**；
+3. **固定域名**：你自己购买/管理的域名 + DNS + HTTPS 反向代理到本机 8788；微信公众号网页授权必须用这种固定域名。
+
+**开源/外部项目出处（务必保留来源）**：
+
+| 用途 | 来源 | 说明 |
+|---|---|---|
+| 问卷前台 + 后台代码 | 本仓库 <https://github.com/gao83661-spec/soulprint-wechat-survey> | MIT；`server.py`、`static/`、`inbox.py` |
+| 原版人格拓印机/题库 | <https://github.com/God-ATian/persona-mirror>（面具镜 / SOULPRINT） | MIT，作者 神-阿提安 / God-ATian；题库来源 |
+| 六段人格模板 | `templates/通用-六段生成模板-校订稿.txt` | **由 Codex 提供（校订稿）** |
+| Cloudflare Quick Tunnel | <https://github.com/cloudflare/cloudflared> · <https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/> | 临时 `trycloudflare.com` 域名由 Cloudflare 分配 |
+| Tunnelmole | 客户端 <https://github.com/robbie-cahill/tunnelmole-client>（MIT）· 服务端 <https://github.com/robbie-cahill/tunnelmole-service>（AGPLv3）· <https://tunnelmole.com/docs/> | 临时 `tunnelmole.net` 域名由 Tunnelmole 分配 |
+| serveo SSH | <https://serveo.net>（第三方服务） | 用系统自带 `ssh` 显式连接，不包含其服务端代码 |
+| 二维码 | <https://github.com/heuer/segno> | BSD，已随包附带 |
+
+**前台与后台的区别（同一个服务、同一个域名/端口，仅路由和权限不同）**：
+
+- **前台**：`/s/sketch`、`/s/deep`、`/auth/*`、`/api/submit`；给填写人，不显示管理入口，提交后只显示「已完成」。
+- **后台**：`/admin`、`/admin/replay/<submitId>`、`/admin/submission/...`、`/admin/export.*`、`/admin/bank.json`、`/admin/generate`；要后台密码，只给自己用，**不要发给填写人**。
+- 本机 `inbox.py`、`tools/patch_soulprint.py` 和 `127.0.0.1:8787` 的原版人格拓印机是桌面/本机工具，不是本问卷的网页前台或后台。
+
+完整路由清单、域名来源示意和项目出处见 **[docs/网站链接来源与前后台.md](docs/网站链接来源与前后台.md)**。
+
 ---
 
 ## 九、正式上线：固定域名 + 微信昵称头像
@@ -280,7 +315,7 @@ https://xxxx.serveousercontent.com/admin  ──►  ssh serveo.net ──►  h
 - **下载中心（JSON / CSV / 全部打包）**（v1.1.0 新增，页面上方）
   - `下载全部答卷 JSON（export.json）`：所有提交 + 题目元数据（submitId、attempt、submitterName、答案、原版导出）
   - `下载全部数据 ZIP（export.zip）`：`export.json`、`responses.jsonl`、`soulprint_bank.json`、速写/深描 CSV、`answers/<submitId>.json`、`readable/<submitId>.md`
-  - `下载问卷题库 JSON（soulprint_bank.json）`：52/204 题题库（**不含提示词**；提示词需在本机自行提供）
+- `下载问卷题库 JSON（soulprint_bank.json）`：52/204 题题库（**不含提示词**；六段模板见 `templates/`，原版三风格提示词需在本机 `data/prompts.json` 提供）
   - `速写版 CSV`、`深描版 CSV`
   - 提示：如果点了没反应，请在**电脑浏览器（Edge/Chrome）**打开后台；不要在微信内置浏览器里点附件下载。
 - **收到的回答**
@@ -290,7 +325,7 @@ https://xxxx.serveousercontent.com/admin  ──►  ssh serveo.net ──►  h
   - 顶部：头像+名字、第 N 次、时间、来源、微信昵称、openid、submitId、答卷称呼、已答/总数/最低要求
   - 按钮：`▶ 本地回放（自动勾选）`、`在人格拓印机中打开（带入答卷）`、`下载 SOULPRINT 答卷 JSON`、`下载可读版 Markdown`、生成人格后下载 JSON/TXT
   - 下方逐题题目 + 所选内容（未答显示 `（未选）`）
-- **AI 生成人格提示词**（可选，配置后出现）：见第十二节
+- **AI 生成六段人格稿 / 原版三风格提示词**（可选，配置后出现）：六段模板（Codex 提供）开箱可用；原版三风格需本机 `data/prompts.json`。见第十二节
 
 ### 10.2 下载的几种 JSON 区别
 
@@ -348,7 +383,32 @@ python tools/patch_soulprint.py --dir "<人格拓印机目录>"
 
 ## 十二、AI 生成与 Webhook（可选）
 
-### 12.1 后台直接生成人格提示词
+### 12.1 后台生成六段人格稿（Codex 模板，开箱可用）
+
+模板文件：`templates/通用-六段生成模板-校订稿.txt`，**由 Codex 提供（校订稿）**。适合 52 题、204 题及不完整资料，输出中文第一人称人格稿（六节：我是谁 / 我的性格 / 我和别人怎么相处 / 我怎么说话 / 我的表情和分寸 / 我最在意的事，目标约 2500–2800 汉字）。
+
+`.env` 只需要配置模型接口：
+
+```ini
+OPENAI_API_KEY=...
+OPENAI_BASE_URL=https://你的网关/v1
+OPENAI_MODEL=你的模型ID
+# 可选
+OPENAI_TEMPERATURE=0.7
+OPENAI_MAX_TOKENS=6144
+```
+
+后台详情页会出现「**AI 生成六段人格稿（Codex 模板）**」区域，点「用六段模板生成人格稿（Codex）」：
+
+- 只发送当前这份答卷（`<survey>` 形式），不发送其他填写人的回答；
+- 不需要 `data/prompts.json`；没有提示词文件也能用；
+- 生成结果写入 `personas` 表（`portrait = six_section`），显示为「六段人格稿正文（可直接作为系统提示词）」，可下载人格 JSON/TXT；同一答卷只保留最近一次生成结果；
+- 如果模型没有按六个小标题输出，详情页会提示「可能没有严格按六段模板组织，请通读后使用」；
+- 生成通常需要 15–120 秒。自动兼容不支持 `temperature/max_tokens` 的接口（自动去掉重试一次）。
+
+也可以手动复制这个模板到任意兼容的聊天模型，把答卷附在模板末尾的「【待处理的资料】」处。
+
+### 12.2 后台生成原版三风格人格提示词（需本机提示词）
 
 `.env` 配置：
 
@@ -362,9 +422,9 @@ OPENAI_TEMPERATURE=0.7
 OPENAI_MAX_TOKENS=6144
 ```
 
-行为：提示词来自本机 `PROMPTS_FILE` 文件（默认 `data/prompts.json`，文件格式：`{"meta_system_prompt": "...", "portrait_instructions": {"faithful": "...", "soft": "...", "drama": "..."}}`）；使用你的系统提示词 + 原版摘要格式（`## 章节` / `### 题目` / 缩进答案）+ 风格指令 → `POST <OPENAI_BASE_URL>/chat/completions`；若接口报不支持 temperature/max_tokens 的参数错误，自动去掉重试一次；按原版 `parseModelOutput` 思路解析 `name/tagline/keywords/system_prompt/compact_prompt/voice_samples`；结果存 `personas` 表，可下载 JSON/TXT。每次只发送当前这一份提交，通常 15–120 秒。没有提供提示词时后台会提示需配置 `data/prompts.json`，问卷、下载、回放与带入原版照常使用。
+行为：系统提示词与三种风格指令来自本机 `PROMPTS_FILE` 文件（默认 `data/prompts.json`，文件格式：`{"meta_system_prompt": "...", "portrait_instructions": {"faithful": "...", "soft": "...", "drama": "..."}}`，**不随公共仓库/发行包分发**）；使用你的系统提示词 + 原版摘要格式（`## 章节` / `### 题目` / 缩进答案）+ 风格指令（写实复刻 / 柔光滤镜 / 戏剧放大）→ `POST <OPENAI_BASE_URL>/chat/completions`；若接口报不支持 temperature/max_tokens 的参数错误，自动去掉重试一次；按原版 `parseModelOutput` 思路解析 `name/tagline/keywords/system_prompt/compact_prompt/voice_samples`；结果存 `personas` 表，可下载 JSON/TXT。每次只发送当前这一份提交，通常 15–120 秒。没有提供提示词时，原版三风格不可用，但六段模板、问卷、下载、回放与带入原版照常使用。
 
-### 12.2 Webhook
+### 12.3 Webhook
 
 `.env` 填 `RESULT_WEBHOOK_URL=...`。每份**新**提交会 POST JSON（后台线程，失败仅日志）：`event=survey.submission`、`id`/`submitId`、`version`、`source_mode`、`attempt`、`submitterName`、`submitted_at`、`respondent`、`answers`、`soulprint_answer_export`。同一 submitId 重发不会重复触发。
 
@@ -398,7 +458,7 @@ OPENAI_MAX_TOKENS=6144
 | `ALLOW_MANUAL` | `1` | 允许手动填昵称继续；`0` 强制微信授权。 |
 | `WECHAT_MOCK` | `0` | 本地预览模拟微信授权；正式保持 0。 |
 | `SOULPRINT_URL` | `http://127.0.0.1:8787` | 本机原版人格拓印机地址（带入答卷按钮用）。 |
-| `PROMPTS_FILE` | `data/prompts.json` | 本机私有提示词文件；格式见第十二节。**不要提交到 Git**。 |
+| `PROMPTS_FILE` | `data/prompts.json` | 仅用于原版三风格的本机私有提示词文件；六段人格稿使用内置 Codex 模板，不需要它。格式见第十二节。**不要提交到 Git**。 |
 | `OPENAI_API_KEY` / `OPENAI_BASE_URL` / `OPENAI_MODEL` | 空 | 可选，后台 AI 生成；BASE_URL 到 `/v1` 级别。 |
 | `OPENAI_TEMPERATURE` / `OPENAI_MAX_TOKENS` | `0.7` / `6144` | 可选生成参数。 |
 | `RESULT_WEBHOOK_URL` | 空 | 可选，新提交推送。 |
@@ -432,7 +492,7 @@ OPENAI_MAX_TOKENS=6144
 - 本地回放（52 题 24 答 / 204 题 60 答自动勾选完成）。
 - 补丁后原版导入：quick/deep 都直接进入 review 并 `validateForGeneration` 通过。
 - 动态 `PUBLIC_URL_FILE`：修改文件后后台链接、OAuth redirect_uri 跟随，删除后回退 BASE_URL。
-- 假 OpenAI 兼容接口 + 本机自备提示词跑通 AI 生成流程；桌面收件箱自检通过。
+- 假 OpenAI 兼容接口跑通六段人格稿（Codex 模板）和本机三风格生成流程；桌面收件箱自检通过。
 - 隧道实测：Cloudflare Quick Tunnel 429；localhost.run 很快失效；serveo 可用但可能断；Tunnelmole 可用（当前备用默认）。
 
 **未实测 / 已知限制：**
@@ -463,8 +523,12 @@ OPENAI_MAX_TOKENS=6144
 ├─ 启动备用隧道.bat            双击运行 Tunnelmole 备用隧道
 ├─ start-ssh-tunnel.py         serveo.net SSH 备用
 ├─ tools/patch_soulprint.py    原版 app.js 导入补丁（可 --revert）
+├─ templates/
+│  ├─ 通用-六段生成模板-校订稿.txt   Codex 提供的六段人格稿模板（后台直接使用）
+│  └─ README.md
 ├─ docs/
 │  ├─ 临时公网链接.md
+│  ├─ 网站链接来源与前后台.md
 │  ├─ 微信公众号授权配置.md
 │  ├─ 使用说明-填写到回放.md
 │  ├─ 数据格式.md
@@ -483,7 +547,8 @@ OPENAI_MAX_TOKENS=6144
 ## 十八、许可与致谢
 
 - 本项目：**MIT**（[LICENSE](LICENSE)），Copyright (c) 2026 Soulprint WeChat Survey contributors。
-- 上游 **面具镜 / SOULPRINT·人格拓印机**：<https://github.com/God-ATian/persona-mirror>（v1.4.0，作者 神-阿提安 / God-ATian，MIT）—— 题库与选项的来源；本项目仅导出题目数据快照（**不含提示词文本**）并提供可还原的导入补丁，不打包上游程序本体。AI 生成所需提示词请自行在本机提供。详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+- 上游 **面具镜 / SOULPRINT·人格拓印机**：<https://github.com/God-ATian/persona-mirror>（v1.4.0，作者 神-阿提安 / God-ATian，MIT）—— 题库与选项的来源；本项目仅导出题目数据快照（**不含上游提示词文本**）并提供可还原的导入补丁，不打包上游程序本体。原版三风格所需提示词请自行在本机提供；六段模板由 Codex 提供。详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+- **六段人格生成模板**：`templates/通用-六段生成模板-校订稿.txt` 由 **Codex** 提供（校订稿），随本仓库分发，用于后台「六段人格稿（Codex 模板）」。
 - 二维码：segno 1.6.6（BSD，见 `vendor/segno/LICENSE`）。
 - 隧道工具：Cloudflare cloudflared、Tunnelmole、serveo.net 等各自遵循其许可/服务条款。
 

@@ -6,13 +6,17 @@
 题库来自本机部署的 SOULPRINT（persona-mirror v1.4.0）原版题库，已导出为
 soulprint_bank.json（仅含题目/选项/模式信息）。
 
-注意：AI 生成所需的系统提示词、风格指令**不随公共仓库分发**，需自行准备本机
-data/prompts.json（或设置 PROMPTS_FILE）；未提供时问卷、导出、回放、原版导入照常使用。
+AI 生成有两种方式：
+1. 内置「六段生成模板」（templates/通用-六段生成模板-校订稿.txt，由 Codex 提供），
+   无需额外提示词文件，直接生成六节第一人称人格稿；
+2. 原版三风格（写实复刻 / 柔光滤镜 / 戏剧放大）：系统提示词与风格指令不随公共仓库
+   分发，需自行准备本机 data/prompts.json（或设置 PROMPTS_FILE）。
+未配置时问卷、导出、回放、原版导入照常使用。
 
 - 微信内打开：公众号网页授权（snsapi_userinfo）读取昵称头像，用户点一次「允许」
 - 提交后填写人只看到「已完成」；答案只存在本机 SQLite，后台凭密码查看
 - 后台：查看回答、导出 CSV/JSON、下载原版 SOULPRINT 答卷 JSON、下载二维码
-- 后台：用本机自备提示词（data/prompts.json / PROMPTS_FILE）+ OpenAI 兼容接口生成人格提示词
+- 后台：用内置六段模板（Codex 提供）或本机自备提示词 + OpenAI 兼容接口生成人格稿/提示词
 
 仅使用 Python 标准库；二维码使用随项目附带的纯 Python 库 segno（vendor/）。
 """
@@ -225,6 +229,22 @@ def load_private_prompts() -> tuple:
 META_SYSTEM_PROMPT, PORTRAIT_INSTRUCTIONS = load_private_prompts()
 PROMPTS_READY = bool(META_SYSTEM_PROMPT and PORTRAIT_INSTRUCTIONS.get("faithful"))
 GEN_READY = OPENAI_READY and PROMPTS_READY
+
+SIX_SECTION_TEMPLATE_PATH = ROOT / "templates" / "通用-六段生成模板-校订稿.txt"
+
+
+def load_six_section_template() -> str:
+    try:
+        return SIX_SECTION_TEMPLATE_PATH.read_text(encoding="utf-8").strip()
+    except Exception as exc:
+        print(f"[warn] 读取六段生成模板失败 {SIX_SECTION_TEMPLATE_PATH}: {exc}", file=sys.stderr)
+        return ""
+
+
+SIX_SECTION_TEMPLATE = load_six_section_template()
+SIX_TEMPLATE_READY = bool(SIX_SECTION_TEMPLATE)
+SIX_READY = bool(OPENAI_READY and SIX_TEMPLATE_READY)
+PERSONA_TEMPLATE_LABELS = {"six_section": "六段人格稿（Codex 模板）"}
 BANK_VERSION = int(BANK.get("bank_version") or 2)
 BANK_SOURCE = BANK.get("source") or "SOULPRINT"
 VERSION_ORDER = [v for v in ("sketch", "deep") if v in SURVEYS] + [v for v in SURVEYS if v not in ("sketch", "deep")]
@@ -1089,10 +1109,11 @@ def admin_page(v: str = "all", banner: str = "", banner_err: bool = False) -> st
         "详情页可打开「本地回放」自动按顺序勾选一遍，或直接「在人格拓印机中打开（带入答卷）」。"
         "也可以运行根目录的 <code>inbox.py</code>（双击 打开收件箱.bat）用桌面收件箱查看是谁提交的。</p>"
         '<p class="tips">打开任意一份回答的详情页：可以下载 SOULPRINT 原版格式的答卷 JSON，'
-        "也可以直接调用 AI（OpenAI 兼容接口）生成完整版 / 轻量版人格提示词。"
-        "生成使用你在本机提供的提示词文件与三种风格（写实复刻 / 柔光滤镜 / 戏剧放大）；"
-        "公共仓库/发行包不包含提示词文本。</p>"
-        f'<p class="tips">{"已配置模型：" + esc(OPENAI_MODEL) + " · " + esc(OPENAI_BASE_URL) if OPENAI_READY else "未配置 OPENAI_API_KEY / OPENAI_MODEL，AI 生成暂不可用（不影响问卷、导出与原版 JSON 下载）。配置方法见 README。"}</p>'
+        "也可以直接调用 AI（OpenAI 兼容接口）生成人格稿："
+        "「六段人格稿（Codex 模板）」使用公共模板，开箱可用；"
+        "原版三风格（写实复刻 / 柔光滤镜 / 戏剧放大）使用你在本机 data/prompts.json 提供的提示词。</p>"
+        f'<p class="tips">{"已配置模型：" + esc(OPENAI_MODEL) + " · " + esc(OPENAI_BASE_URL) if OPENAI_READY else "未配置 OPENAI_API_KEY / OPENAI_MODEL，AI 生成暂不可用（不影响问卷、导出与原版 JSON 下载）。配置方法见 README。"}'
+        f'{" · 六段模板：已加载（Codex 提供）" if SIX_TEMPLATE_READY else ""}</p>'
         "</section>"
         "</main>"
     )
@@ -1163,13 +1184,40 @@ def detail_page(sid: str, banner: str = "", banner_err: bool = False):
             result = json.loads(persona["content_json"])
         except Exception:
             result = {}
-        portrait_label = (PORTRAIT_MODES.get(persona["portrait"], {}) or {}).get("label", persona["portrait"] or "")
+        portrait_label = (
+            (PORTRAIT_MODES.get(persona["portrait"], {}) or {}).get("label")
+            or PERSONA_TEMPLATE_LABELS.get(persona["portrait"])
+            or (persona["portrait"] or "")
+        )
+        is_six_section = (persona["portrait"] == "six_section") or (result.get("template") == "six_section")
         keywords = "".join(f'<span class="chip">{esc(k)}</span>' for k in (result.get("keywords") or []))
         samples = result.get("voice_samples") or []
         samples_html = (
             '<ul class="voice-samples">' + "".join(f"<li>{esc(s)}</li>" for s in samples) + "</ul>"
             if samples
             else '<p class="tips">（模型没有给出语感示例）</p>'
+        )
+        details_parts = []
+        if result.get("compact_prompt"):
+            details_parts.append(
+                "<details><summary>轻量版 compact_prompt</summary>"
+                f'<pre class="report prompt-pre">{esc(result.get("compact_prompt") or "")}</pre></details>'
+            )
+        if samples:
+            details_parts.append(
+                "<details><summary>语感示例 voice_samples</summary>"
+                f"{samples_html}</details>"
+            )
+        details_parts.append(
+            "<details><summary>完整结果 JSON</summary>"
+            f'<pre class="report prompt-pre">{esc(json.dumps(result, ensure_ascii=False, indent=2))}</pre></details>'
+        )
+        extra_details = "".join(details_parts)
+        main_heading = "六段人格稿正文（可直接作为系统提示词）" if is_six_section else "完整人设提示词（system_prompt）"
+        compact_btn = (
+            '<button type="button" class="ghost-btn" data-copy="' + esc(result.get("compact_prompt") or "") + '">复制轻量版</button>'
+            if result.get("compact_prompt")
+            else ""
         )
         warning_html = f'<div class="banner err">{esc(persona["warning"])}</div>' if persona["warning"] else ""
         persona_html = (
@@ -1182,25 +1230,37 @@ def detail_page(sid: str, banner: str = "", banner_err: bool = False):
             "</div>"
             '<div class="persona-actions">'
             f'<button type="button" class="ghost-btn" data-copy="{esc(result.get("system_prompt") or "")}">复制完整提示词</button>'
-            f'<button type="button" class="ghost-btn" data-copy="{esc(result.get("compact_prompt") or "")}">复制轻量版</button>'
+            f'{compact_btn}'
             "</div></div>"
             f"{warning_html}"
             '<div class="meta-line">'
             f'模型：{esc(persona["model"] or OPENAI_MODEL)} · 风格：{esc(portrait_label)} '
             f'· 生成时间：{esc(fmt_local(persona["created_at"] or ""))}'
             "</div>"
-            "<h3>完整人设提示词（system_prompt）</h3>"
+            f"<h3>{esc(main_heading)}</h3>"
             f'<pre class="report prompt-pre">{esc(result.get("system_prompt") or "")}</pre>'
-            "<details><summary>轻量版 compact_prompt</summary>"
-            f'<pre class="report prompt-pre">{esc(result.get("compact_prompt") or "")}</pre></details>'
-            "<details><summary>语感示例 voice_samples</summary>"
-            f"{samples_html}</details>"
-            "<details><summary>完整结果 JSON</summary>"
-            f'<pre class="report prompt-pre">{esc(json.dumps(result, ensure_ascii=False, indent=2))}</pre></details>'
+            f"{extra_details}"
             "</section>"
         )
 
-    gen_html = ""
+    gen_parts = []
+    if OPENAI_READY and SIX_TEMPLATE_READY:
+        six_button = (
+            "重新生成六段人格稿（Codex 模板）"
+            if persona and persona["portrait"] == "six_section"
+            else "用六段模板生成人格稿（Codex）"
+        )
+        gen_parts.append(
+            '<section class="admin-section"><h2>AI 生成六段人格稿（Codex 模板）</h2>'
+            '<p class="tips">使用 <code>templates/通用-六段生成模板-校订稿.txt</code>（由 Codex 提供）。'
+            "兼容 52 题、204 题与不完整资料；输出六节第一人称人格稿。只发送本份答卷，"
+            "不会发送其他填写人的回答；无需本机提示词文件。生成通常需要 15–120 秒。</p>"
+            '<form class="gen-form" method="post" action="/admin/generate">'
+            f'<input type="hidden" name="sid" value="{esc(sid)}">'
+            '<input type="hidden" name="template" value="six_section">'
+            f'<button class="primary-btn" type="submit">{esc(six_button)}</button>'
+            "</form></section>"
+        )
     if GEN_READY:
         current_portrait = persona["portrait"] if persona else "faithful"
         options = "".join(
@@ -1208,23 +1268,23 @@ def detail_page(sid: str, banner: str = "", banner_err: bool = False):
             f'{esc((pm or {}).get("label", pid))} · {esc((pm or {}).get("tag", ""))}</option>'
             for pid, pm in PORTRAIT_MODES.items()
         )
-        gen_html = (
-            '<section class="admin-section"><h2>AI 生成人格提示词</h2>'
-            '<p class="tips">使用你在本机配置的提示词与答卷摘要，把这份答卷发给你的 OpenAI 兼容接口。'
+        gen_parts.append(
+            '<section class="admin-section"><h2>AI 生成人格提示词（本机三风格）</h2>'
+            '<p class="tips">使用你在本机 data/prompts.json 提供的提示词与答卷摘要，'
+            "生成写实复刻 / 柔光滤镜 / 戏剧放大三种风格的人格提示词。"
             "生成通常需要 15–120 秒。只包含本份答卷，不会发送其他填写人的回答。</p>"
             '<form class="gen-form" method="post" action="/admin/generate">'
             f'<input type="hidden" name="sid" value="{esc(sid)}">'
             f'<select name="portrait">{options}</select>'
-            f'<button class="primary-btn" type="submit">{"重新生成" if persona else "生成人格提示词"}</button>'
+            f'<button class="primary-btn" type="submit">{"重新生成" if persona and persona["portrait"] != "six_section" else "生成人格提示词"}</button>'
             "</form></section>"
         )
-    else:
-        if OPENAI_READY and not PROMPTS_READY:
+    if not gen_parts:
+        if OPENAI_READY:
             gen_reason = (
-                "未配置人格提示词：本项目不在公共仓库/发行包中分发提示词文本。"
-                "请把你自己的 meta_system_prompt 与 portrait_instructions 写入 "
-                "data/prompts.json（或设置 PROMPTS_FILE 指向该文件）后重启服务；"
-                "仍可下载答卷 JSON 交给原版人格拓印机或你自己的 API。"
+                "缺少内置六段模板（templates/通用-六段生成模板-校订稿.txt），"
+                "也没有可用的本机三风格提示词文件（data/prompts.json 或 PROMPTS_FILE）。"
+                "可以下载答卷 JSON 交给原版人格拓印机或你自己的 API；配置方法见 README。"
             )
         else:
             gen_reason = (
@@ -1232,10 +1292,11 @@ def detail_page(sid: str, banner: str = "", banner_err: bool = False):
                 "可以先下载 SOULPRINT 答卷 JSON，交给原版人格拓印机或你自己的 API；"
                 "配置方法见 README。"
             )
-        gen_html = (
-            '<section class="admin-section"><h2>AI 生成人格提示词</h2>'
+        gen_parts.append(
+            '<section class="admin-section"><h2>AI 生成人格稿 / 提示词</h2>'
             f'<p class="tips">{esc(gen_reason)}</p></section>'
         )
+    gen_html = "".join(gen_parts)
 
     # 答卷明细
     qnum = 0
@@ -1842,6 +1903,67 @@ def generate_persona_for_submission(row, portrait: str) -> tuple:
         )
         con.commit()
     return result, parsed.get("warning") or ""
+
+
+def generate_six_section_for_submission(row) -> tuple:
+    """用内置「六段生成模板」（templates/通用-六段生成模板-校订稿.txt，由 Codex 提供）生成人格稿。"""
+    version = row["version"]
+    if version not in SURVEYS:
+        raise RuntimeError("未知的问卷版本")
+    answers = json.loads(row["answers_json"])
+    _, errors = validate_for_generation(version, answers)
+    if errors:
+        raise RuntimeError("答卷不满足生成条件：" + "；".join(errors))
+    if not OPENAI_READY:
+        raise RuntimeError("未配置 OPENAI_API_KEY / OPENAI_MODEL")
+    if not SIX_TEMPLATE_READY:
+        raise RuntimeError("缺少六段生成模板文件 templates/通用-六段生成模板-校订稿.txt")
+    digest = build_digest(version, answers)
+    user_content = (
+        "以下是待处理的资料。\n"
+        f"问卷版本：{SURVEYS[version].get('label', version)}\n"
+        f"已作答：{count_answered(version, answers)} / {question_count(version)} 题\n\n"
+        "<survey>\n" + digest + "\n</survey>"
+    )
+    messages = [
+        {"role": "system", "content": SIX_SECTION_TEMPLATE},
+        {"role": "user", "content": user_content},
+    ]
+    raw = call_persona_api(messages)
+    text = _strip_code_fence("" if raw is None else str(raw)).strip()
+    if not text:
+        raise RuntimeError("模型返回了空内容，请重试或更换模型。")
+    warnings = []
+    required_headings = ("一、我是谁", "二、我的性格", "三、我和别人怎么相处", "四、我怎么说话", "五、我的表情和分寸", "六、我最在意的事")
+    if not all(h in text for h in required_headings):
+        warnings.append("模型输出可能没有严格按六段模板组织，请通读后使用。")
+    name = _clean_str(answers.get("name")) or "未命名的人格"
+    result = {
+        "name": name[:60],
+        "tagline": "第一人称六段人格稿 · Codex 模板",
+        "keywords": [],
+        "system_prompt": text,
+        "compact_prompt": "",
+        "voice_samples": [],
+        "template": "six_section",
+    }
+    with closing(connect()) as con:
+        con.execute(
+            "INSERT INTO personas (submission_id, content_json, warning, model, portrait, created_at) "
+            "VALUES (?,?,?,?,?,?) ON CONFLICT(submission_id) DO UPDATE SET "
+            "content_json=excluded.content_json, warning=excluded.warning, model=excluded.model, "
+            "portrait=excluded.portrait, created_at=excluded.created_at",
+            (
+                row["id"],
+                json.dumps(result, ensure_ascii=False),
+                " ".join(warnings),
+                OPENAI_MODEL,
+                "six_section",
+                now_utc(),
+            ),
+        )
+        con.commit()
+    return result, " ".join(warnings)
 
 
 # --------------------------------------------------------------------------- #
@@ -2556,6 +2678,24 @@ class Handler(BaseHTTPRequestHandler):
         form = self.read_form_body()
         sid = form.get("sid", "")
         portrait = form.get("portrait", "faithful")
+        template = (form.get("template") or "").strip()
+        if template == "six_section":
+            row = db_one("SELECT id, version, answers_json FROM submissions WHERE id = ?", (sid,))
+            if not row:
+                return self.not_found()
+            if not OPENAI_READY:
+                return self.html(200, detail_page(sid, "未配置 OPENAI_API_KEY / OPENAI_MODEL，无法生成六段人格稿。", True))
+            if not SIX_TEMPLATE_READY:
+                return self.html(200, detail_page(sid, "缺少六段生成模板文件 templates/通用-六段生成模板-校订稿.txt。", True))
+            try:
+                _, warning = generate_six_section_for_submission(row)
+            except Exception as exc:
+                print(f"[persona-six] {exc}", file=sys.stderr)
+                return self.html(200, detail_page(sid, f"生成失败：{exc}", True))
+            message = "六段人格稿已生成（Codex 模板），见下方。"
+            if warning:
+                message += " " + warning
+            return self.html(200, detail_page(sid, message, False))
         if portrait not in PORTRAIT_MODES:
             portrait = "faithful"
         row = db_one("SELECT id, version, answers_json FROM submissions WHERE id = ?", (sid,))
@@ -2608,10 +2748,16 @@ def main() -> None:
     print(f" 微信网页授权: {'已配置（AppID + Secret）' if OAUTH_READY else '未配置 —— 将使用昵称模式'}")
     print(f" 手动昵称兜底: {'开启' if ALLOW_MANUAL else '关闭'}")
     print(f" 模拟微信授权: {'开启（仅测试用）' if WECHAT_MOCK else '关闭'}")
-    if OPENAI_READY and PROMPTS_READY:
-        print(f" AI 人格生成: 已启用（{OPENAI_MODEL} @ {OPENAI_BASE_URL}；提示词来自本机私有文件）")
-    elif OPENAI_READY and not PROMPTS_READY:
-        print(" AI 人格生成: 模型已配置，但缺少本机提示词文件 data/prompts.json（PROMPTS_FILE）")
+    if OPENAI_READY:
+        modes = []
+        if SIX_TEMPLATE_READY:
+            modes.append("六段模板（Codex 提供）已加载")
+        if PROMPTS_READY:
+            modes.append("本机三风格提示词已加载")
+        if modes:
+            print(f" AI 人格生成: 已启用（{OPENAI_MODEL} @ {OPENAI_BASE_URL}；{'；'.join(modes)}）")
+        else:
+            print(" AI 人格生成: 模型已配置，但未找到六段模板，也未配置本机三风格提示词")
     else:
         print(" AI 人格生成: 未配置 OPENAI_API_KEY / OPENAI_MODEL")
     print(f" 题库来源: {BANK_SOURCE}")
